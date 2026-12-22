@@ -397,6 +397,8 @@ bool iOS7_fetchEvent(InternalEvent *event) {
 	[_menuButton setImage:menuBtnImage forState:UIControlStateNormal];
 	[_menuButton setAlpha:0.5];
 	[_menuButton addTarget:self action:@selector(handleMainMenuKey) forControlEvents:UIControlEventTouchUpInside];
+	// Stay at the right edge when the view is resized, e.g. on fold/unfold
+	[_menuButton setAutoresizingMask:UIViewAutoresizingFlexibleLeftMargin];
 	[self addSubview:_menuButton];
 
 	// The mode will be updated when OSystem has loaded its presets
@@ -405,6 +407,8 @@ bool iOS7_fetchEvent(InternalEvent *event) {
 	[_toggleTouchModeButton setImage:toggleTouchModeBtnImage forState:UIControlStateNormal];
 	[_toggleTouchModeButton setAlpha:0.5];
 	[_toggleTouchModeButton addTarget:self action:@selector(triggerTouchModeChanged) forControlEvents:UIControlEventTouchUpInside];
+	// Stay at the right edge when the view is resized, e.g. on fold/unfold
+	[_toggleTouchModeButton setAutoresizingMask:UIViewAutoresizingFlexibleLeftMargin];
 	[self addSubview:_toggleTouchModeButton];
 #endif
 
