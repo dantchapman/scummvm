@@ -36,6 +36,9 @@
 	SoftKeyboard *softKeyboard;
 	UITabBar *toolbar;
 	UIScrollView *scrollView;
+#if TARGET_OS_IOS
+	UIStackView *buttonRow;
+#endif
 }
 
 - (id)initWithKeyboard:(SoftKeyboard *)keyboard;
@@ -137,8 +140,35 @@
 	scrollView.showsVerticalScrollIndicator = false;
 	scrollView.showsHorizontalScrollIndicator = false;
 	scrollView.bounces = false;
-	toolbar.autoresizingMask = UIViewAutoresizingNone;
-	[scrollView addSubview:toolbar];
+
+	// The tab bar of iOS 26 and later truncates and overlaps this many items, so
+	// show them as a row of buttons instead. The items still hold titles and tags.
+	buttonRow = [[UIStackView alloc] init];
+	buttonRow.axis = UILayoutConstraintAxisHorizontal;
+	buttonRow.translatesAutoresizingMaskIntoConstraints = NO;
+	for (UITabBarItem *item in toolbar.items) {
+		UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+		button.tag = item.tag;
+		button.titleLabel.font = [UIFont fontWithName:@"Helvetica" size:20.0];
+		[button setTitle:item.title forState:UIControlStateNormal];
+		if (@available(iOS 13.0, *)) {
+			[button setTitleColor:[UIColor labelColor] forState:UIControlStateNormal];
+		}
+		[button addTarget:self action:@selector(accessoryButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
+		[button.widthAnchor constraintGreaterThanOrEqualToConstant:52.0].active = YES;
+		[buttonRow addArrangedSubview:button];
+	}
+	[scrollView addSubview:buttonRow];
+	[NSLayoutConstraint activateConstraints:@[
+		[buttonRow.leadingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.leadingAnchor],
+		[buttonRow.trailingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.trailingAnchor],
+		[buttonRow.topAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.topAnchor],
+		[buttonRow.bottomAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.bottomAnchor],
+		[buttonRow.heightAnchor constraintEqualToAnchor:scrollView.frameLayoutGuide.heightAnchor]
+	]];
+	if (@available(iOS 13.0, *)) {
+		scrollView.backgroundColor = [UIColor systemGray5Color];
+	}
 	self.inputAccessoryView = nil;
 
 #endif
@@ -148,6 +178,9 @@
 -(void)dealloc {
 	[toolbar release];
 	[scrollView release];
+#if TARGET_OS_IOS
+	[buttonRow release];
+#endif
 	[super dealloc];
 }
 
@@ -170,6 +203,16 @@
 	[softKeyboard handleKeyPress:'\b' withModifierFlags:0];
 	[super deleteBackward];
 }
+
+#if TARGET_OS_IOS
+-(void)accessoryButtonPressed:(UIButton *)button {
+	UITabBarItem *item = [toolbar.items objectAtIndex:button.tag];
+	toolbar.selectedItem = item;
+	[self selectUITabBarItem:nil];
+	// The item title changes when switching between letters and numbers
+	[button setTitle:item.title forState:UIControlStateNormal];
+}
+#endif
 
 -(void)selectUITabBarItem:(UITapGestureRecognizer *)recognizer {
 	switch ([[toolbar selectedItem] tag]) {
@@ -256,7 +299,6 @@
 	toolbar.selectedItem = nil;
 	self.inputAccessoryView = toolbar;
 #if TARGET_OS_IOS
-	scrollView.contentSize = toolbar.frame.size;
 	self.inputAccessoryView = scrollView;
 #endif
 	[self reloadInputViews];
